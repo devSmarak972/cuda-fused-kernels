@@ -106,7 +106,12 @@ results/                     bench.py output
 
 ## About the author
 
-Smarak Kanjilal, CUDA and ML engineer, open to freelance work. Links: [GitHub](TODO) [LinkedIn](TODO) [email](TODO)
+I'm Smarak Kanjilal, an ML and CUDA engineer (M.Tech CSE, IIT Kharagpur, former Applied Scientist intern at Amazon). I build GPU kernels, LLM systems and AI automation for clients, and this repo is one of my public demos.
+
+- Freelancer: https://www.freelancer.com/u/smarakkanjilal
+- Fiverr: https://www.fiverr.com/smarakkanjilal
+- LinkedIn: https://www.linkedin.com/in/smarak-kanjilal-105474222/
+- GitHub: https://github.com/devSmarak972
 
 ## License
 
