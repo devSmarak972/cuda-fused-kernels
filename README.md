@@ -82,15 +82,31 @@ No local GPU with nvcc? `notebooks/run_on_colab.ipynb` builds, tests and benchma
 
 ## Results
 
-Results are produced by `bench.py`. Run bench.py or the Colab notebook to fill this in.
-
-GPU:
+Measured on a free Colab Tesla T4 (torch 2.14.1, CUDA 13.0), 20 warmup and 100 timed iterations per row, with `bench.py`. All 77 correctness tests passed on the same run. Raw numbers: `results/results_Tesla_T4.json`.
 
 | op | shape | dtype | ours (ms) | baseline | baseline (ms) | speedup |
 |---|---|---|---|---|---|---|
-| bias+gelu+dropout | | | | eager add+gelu+dropout | | |
-| softmax | | | | F.softmax | | |
-| gemm | | | | torch.matmul (cuBLAS) | | |
+| bias+gelu+dropout | 4096x4096 | float32 | 0.582 | eager add+gelu+dropout | 1.861 | 3.20x |
+| bias+gelu+dropout | 16384x4096 | float32 | 2.344 | eager add+gelu+dropout | 7.290 | 3.11x |
+| bias+gelu+dropout | 4096x4096 | float16 | 0.336 | eager add+gelu+dropout | 1.076 | 3.20x |
+| bias+gelu+dropout | 16384x4096 | float16 | 1.507 | eager add+gelu+dropout | 4.145 | 2.75x |
+| softmax | 8192x1024 | float32 | 0.446 | F.softmax | 0.349 | 0.78x |
+| softmax | 4096x4096 | float32 | 0.888 | F.softmax | 0.587 | 0.66x |
+| softmax | 1024x16384 | float32 | 0.891 | F.softmax | 0.824 | 0.93x |
+| softmax | 8192x1024 | float16 | 0.196 | F.softmax | 0.169 | 0.86x |
+| softmax | 4096x4096 | float16 | 0.471 | F.softmax | 0.532 | 1.13x |
+| softmax | 1024x16384 | float16 | 0.484 | F.softmax | 0.332 | 0.69x |
+| gemm | 1024^3 | float32 | 0.686 | torch.matmul (cuBLAS) | 0.475 | 0.69x |
+| gemm | 2048^3 | float32 | 6.183 | torch.matmul (cuBLAS) | 4.476 | 0.72x |
+| gemm | 4096^3 | float32 | 52.47 | torch.matmul (cuBLAS) | 35.33 | 0.67x |
+| gemm | 1024^3 | float16 | 0.698 | torch.matmul (cuBLAS) | 0.075 | 0.11x |
+| gemm | 4096^3 | float16 | 49.47 | torch.matmul (cuBLAS) | 6.266 | 0.13x |
+
+What the numbers say:
+
+- The fused bias, GELU and dropout kernel is the win: about 3x faster than PyTorch eager because it reads and writes the tensor once instead of three times. It reaches about 230 GB/s in fp32 on a card with a 320 GB/s peak.
+- The warp-per-row softmax lands between 0.66x and 1.13x of `F.softmax`. It tops out near 150 GB/s, so the next steps are vectorized loads and a block-per-row path for long rows.
+- The tiled fp32 GEMM reaches about 70% of cuBLAS with plain FMA instructions. In fp16 cuBLAS uses tensor cores and this kernel does not, which explains the 8x gap. A WMMA or mma.sync version is the obvious next step.
 
 ## Layout
 
